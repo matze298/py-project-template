@@ -1,0 +1,76 @@
+[project]
+name = "python-project-template"
+version = "0.0.0"
+description = "A Copier template for consistent Python project setup"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = [
+  "click>=8.1,<9",
+  "copier>=9.14.1,<10",
+  "packaging>=24",
+  "pytest>=8",
+  "pytest-cov>=6",
+  "PyYAML>=6",
+  "ruff>=0.11",
+  "ty>=0.0.113",
+  "prek>=0.5",
+  "uv-build>=0.13.10,<0.14",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["ALL"]
+preview = true
+ignore = [
+  "incorrect-blank-line-before-class",              # Google style does not require this blank line.
+  "multi-line-summary-second-line",                 # Google style places the summary first.
+  "missing-trailing-comma",                          # Ruff formatter owns trailing commas.
+  "single-line-implicit-string-concatenation",       # Avoid formatter conflicts.
+  "bad-quotes-inline-string",                        # Ruff formatter owns inline quote style.
+  "bad-quotes-multiline-string",                     # Ruff formatter owns multiline quote style.
+  "bad-quotes-docstring",                            # Ruff formatter owns docstring quote style.
+  "avoidable-escaped-quote",                         # Ruff formatter owns quote escaping.
+  "tab-indentation",                                 # Ruff formatter owns indentation.
+  "missing-copyright-notice",                        # No copyright policy is set for this template.
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**/*.py" = ["assert"]
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+unsound-assignment = "error"
+unsound-return = "error"
+unsound-yield = "error"
+unsupported-dynamic-base = "warn"
+division-by-zero = "warn"
+possibly-missing-attribute = "warn"
+possibly-missing-import = "warn"
+
+[tool.ty.analysis]
+strict-equality-semantics = true
+strict-generic-narrowing = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.coverage.run]
+branch = true
+source = ["tests"]
+
+[tool.coverage.report]
+show_missing = true

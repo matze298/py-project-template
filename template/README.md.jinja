@@ -1,0 +1,46 @@
+# {{ project_name }}
+
+{{ project_name }} is a Python project managed with uv.
+
+## Setup
+
+Initialize Git before bootstrap so local hooks can be installed:
+
+```console
+git init
+```
+
+Install uv, then bootstrap the environment and local Git hooks:
+
+```console
+uv run --script setup.py
+```
+
+On first use, the bootstrap creates `uv.lock`; review and commit that file. Later setup runs use the committed lockfile without changing it.
+
+## Development
+
+```console
+uv run prek run --all-files
+uv run pytest --cov
+uv lock --check
+```
+
+The project uses Python {{ python_version }} or newer. The selected project structure is `{{ project_mode }}`.
+
+## Project-specific guidance
+
+Keep project architecture, data handling, deployment, and agent policies documented here and in `AGENTS.md`. Optional packages and platform-specific package sources belong in this project's `pyproject.toml`.
+{% if include_ml_group %}
+## Machine learning dependencies
+
+The optional `ml` dependency group is empty by default and is not included in regular environment syncs. See `ML_DEPENDENCIES.md` for adding project-selected packages and hardware-specific package sources.
+{% endif %}{% if include_docker %}
+## Production container
+
+The root `Dockerfile` builds a production runtime image from the committed `uv.lock`. Update its base image or runtime command when the project needs system libraries, a GPU stack, or a different entry point.
+{% endif %}{% if include_devcontainer %}
+## Development container
+
+Open the repository in a compatible Dev Container to use its separate development image. GPU access depends on the host's container runtime and hardware; the template does not configure device mounts.
+{% endif -%}

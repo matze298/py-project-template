@@ -1,0 +1,8 @@
+"""Smoke tests for the {{ project_name }} workspace package."""
+
+from {{ package_name }} import greeting
+
+
+def test_greeting() -> None:
+    """The workspace package provides its starter greeting."""
+    assert greeting() == {{ ("Hello from " ~ project_name ~ ".")|tojson }}

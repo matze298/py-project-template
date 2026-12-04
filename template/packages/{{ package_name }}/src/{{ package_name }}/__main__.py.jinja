@@ -1,0 +1,14 @@
+"""Run the starter {{ project_name }} workspace package."""
+
+import sys
+
+from {{ package_name }}.greeting import greeting
+
+
+def main() -> None:
+    """Print the starter greeting."""
+    sys.stdout.write(f"{greeting()}\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,63 @@
+[[repos]]
+repo = "https://github.com/pre-commit/pre-commit-hooks"
+rev = "v6.0.0"
+
+[[repos.hooks]]
+id = "check-yaml"
+
+[[repos.hooks]]
+id = "end-of-file-fixer"
+
+[[repos.hooks]]
+id = "trailing-whitespace"
+
+[[repos.hooks]]
+id = "check-added-large-files"
+
+[[repos.hooks]]
+id = "check-merge-conflict"
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "ruff-check"
+name = "Ruff lint (fix)"
+entry = "uv run ruff check --fix"
+language = "system"
+types_or = ["python", "pyi"]
+priority = 10
+
+[[repos.hooks]]
+id = "ty"
+name = "ty type check"
+entry = "uv run ty check"
+language = "system"
+pass_filenames = false
+priority = 20
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "Ruff format"
+entry = "uv run ruff format"
+language = "system"
+types_or = ["python", "pyi"]
+priority = 30
+
+[[repos.hooks]]
+id = "uv-lock-check"
+name = "uv lock check"
+entry = "uv lock --check"
+language = "system"
+pass_filenames = false
+priority = 40
+{% if include_dependency_check %}
+[[repos.hooks]]
+id = "declared-dependencies"
+name = "Check declared runtime imports"
+entry = "uv run scripts/check_dependencies.py"
+language = "system"
+pass_filenames = false
+always_run = true
+priority = 50
+{% endif -%}

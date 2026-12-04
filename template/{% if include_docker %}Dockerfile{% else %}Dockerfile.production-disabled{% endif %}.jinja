@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
+
+FROM python:{{ python_version }}-slim AS build
+COPY --from=uv /uv /uvx /bin/
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
+WORKDIR /app
+COPY . .
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev{% if project_mode == "workspace" %} --all-packages{% endif %} --no-editable
+
+FROM python:{{ python_version }}-slim AS runtime
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY --from=build /opt/venv /opt/venv
+{% if project_mode == "application" %}COPY app ./app
+CMD ["python", "-m", "app"]
+{% elif project_mode == "workspace" %}CMD ["python", "-m", "{{ package_name }}"]
+{% else %}CMD ["{{ project_slug }}"]
+{% endif %}USER 10001

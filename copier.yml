@@ -1,0 +1,80 @@
+_subdirectory: template
+_templates_suffix: .jinja
+_exclude:
+  - "{{ 'src/**' if project_mode != 'package' else '.never-match' }}"
+  - "{{ 'app/**' if project_mode != 'application' else '.never-match' }}"
+  - "{{ 'tests/' ~ package_name ~ '/**' if project_mode != 'package' else '.never-match' }}"
+  - "{{ 'tests/test_smoke.py' if project_mode != 'application' else '.never-match' }}"
+  - "{{ 'packages/**' if project_mode != 'workspace' else '.never-match' }}"
+  - "Dockerfile.production-disabled"
+  - "{{ '.dockerignore' if not include_docker else '.never-match' }}"
+  - "{{ '.devcontainer/**' if not include_devcontainer else '.never-match' }}"
+  - "{{ 'scripts/__init__.py' if not include_dependency_check else '.never-match' }}"
+  - "{{ 'scripts/check_dependencies.py' if not include_dependency_check else '.never-match' }}"
+  - "{{ 'ML_DEPENDENCIES.md' if not include_ml_group else '.never-match' }}"
+
+project_name:
+  type: str
+  help: Human-readable project name.
+  default: "{{ _folder_name }}"
+  validator: >-
+    {% if not (project_name | regex_search('^[^\\r\\n]+$')) or '"""' in project_name %}
+    Use a single-line name without triple quotes.
+    {% endif %}
+
+project_slug:
+  type: str
+  help: Repository and distribution name, using hyphens where appropriate.
+  default: "{{ project_name|lower|replace(' ', '-') }}"
+  validator: >-
+    {% if not (project_slug | regex_search('^[a-z0-9]+(-[a-z0-9]+)*$')) %}
+    Use lowercase letters and digits separated by single hyphens; start and end with a letter or digit.
+    {% endif %}
+
+package_name:
+  type: str
+  help: Python import package name.
+  default: "{{ project_slug|replace('-', '_') }}"
+  validator: >-
+    {% if not (package_name | regex_search('^[A-Za-z_][A-Za-z0-9_]*$')) or package_name in ['False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield', 'match', 'case'] %}
+    Use a valid non-keyword Python identifier for the import package.
+    {% endif %}
+
+project_mode:
+  type: str
+  help: Choose the initial repository structure.
+  choices:
+    Package or CLI: package
+    Application: application
+    Workspace or research: workspace
+  default: package
+
+python_version:
+  type: str
+  help: Minimum Python version for the generated project.
+  choices:
+    - "3.14"
+    - "3.13"
+    - "3.12"
+    - "3.11"
+  default: "3.14"
+
+include_dependency_check:
+  type: bool
+  help: Check that imported runtime dependencies are declared.
+  default: "{{ project_mode != 'application' }}"
+
+include_docker:
+  type: bool
+  help: Generate a minimal production Docker image.
+  default: false
+
+include_devcontainer:
+  type: bool
+  help: Generate a separate development container for VS Code or compatible tools.
+  default: false
+
+include_ml_group:
+  type: bool
+  help: Add an optional package-independent ML dependency group and setup guidance.
+  default: false

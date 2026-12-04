@@ -1,0 +1,221 @@
+"""Black-box checks for projects rendered by Copier."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess  # ruff: ignore[suspicious-subprocess-import] - Copier is invoked with fixed source and answers.
+import tomllib
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+MODES = ("package", "application", "workspace")
+
+
+def render_project(
+    destination: Path,
+    mode: str,
+    *,
+    include_dependency_check: bool | None = True,
+    enabled_options: tuple[str, ...] = (),
+    answer_overrides: dict[str, str] | None = None,
+) -> None:
+    """Render one project mode with stable, non-interactive answers."""
+    copier = shutil.which("copier")
+    assert copier is not None
+    answer_map = {
+        "project_name": "Example Project",
+        "project_slug": "example-project",
+        "package_name": "example_project",
+        "project_mode": mode,
+        "python_version": "3.14",
+        "include_docker": str("docker" in enabled_options).lower(),
+        "include_devcontainer": str("devcontainer" in enabled_options).lower(),
+        "include_ml_group": str("ml" in enabled_options).lower(),
+    }
+    if include_dependency_check is not None:
+        answer_map["include_dependency_check"] = str(include_dependency_check).lower()
+    answer_map.update(answer_overrides or {})
+    command = [copier, "copy", "--defaults", "--vcs-ref", "HEAD"]
+    for key, value in answer_map.items():
+        command.extend(("--data", f"{key}={value}"))
+    command.extend((str(ROOT), str(destination)))
+    subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)  # ruff: ignore[subprocess-without-shell-equals-true] - fixed CLI call.
+    for path in destination.rglob("*"):
+        if path.is_file() and path.suffix not in {".png", ".jpg", ".jpeg", ".ico"}:
+            contents = path.read_bytes()
+            assert all(marker not in contents for marker in (b"{{", b"{%", b"{#")), path
+            assert not contents.endswith(b"\n\n"), path
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Path, mode: str) -> None:
+    """Rendered projects share the toolchain and preserve their selected mode."""
+    destination = tmp_path / "example-project"
+    render_project(destination, mode)
+
+    expected_files = {
+        "pyproject.toml",
+        ".python-version",
+        "README.md",
+        "AGENTS.md",
+        "setup.py",
+        "prek.toml",
+        ".github/workflows/ci.yml",
+        ".github/dependabot.yml",
+        ".copier-answers.yml",
+    }
+    assert expected_files <= {
+        path.relative_to(destination).as_posix() for path in destination.rglob("*") if path.is_file()
+    }
+
+    config = (destination / "pyproject.toml").read_text()
+    project = tomllib.loads(config)
+    hooks = tomllib.loads((destination / "prek.toml").read_text())
+    workflow = yaml.safe_load((destination / ".github/workflows/ci.yml").read_text())
+    dependabot = yaml.safe_load((destination / ".github/dependabot.yml").read_text())
+    expected_project_name = "example-project-workspace" if mode == "workspace" else "example-project"
+    assert project["project"]["name"] == expected_project_name
+    assert project["project"]["requires-python"] == ">=3.14"
+    assert project["dependency-groups"]["dev"]
+    assert any(hook["id"] == "check-merge-conflict" for repo in hooks["repos"] for hook in repo.get("hooks", []))
+    assert workflow["jobs"]["quality"]["env"]["UV_LOCKED"] == "1"
+    assert dependabot["updates"][0]["package-ecosystem"] == "uv"
+    commands = "\n".join(step.get("run", "") for step in workflow["jobs"]["quality"]["steps"])
+    for tool in ("ruff", "ty", "prek", "pytest-cov"):
+        assert tool in config
+    for command in (
+        "uv sync --locked",
+        "uv run prek",
+        "uv run pytest --cov",
+        "uv audit --no-group dev",
+    ):
+        assert command in commands
+    assert "Template maintainer guidance" not in (destination / "AGENTS.md").read_text()
+    assert not (destination / "copier.yml").exists()
+    assert "git init" in (destination / "README.md").read_text()
+    assert not (destination / "template").exists()
+    answers = (destination / ".copier-answers.yml").read_text()
+    assert f"project_mode: {mode}" in answers
+    assert not (destination / "Dockerfile").exists()
+    assert not (destination / ".dockerignore").exists()
+    assert not list((destination / ".devcontainer").rglob("*"))
+    assert "docker build" not in commands
+    assert all(update["package-ecosystem"] != "docker" for update in dependabot["updates"])
+
+
+@pytest.mark.parametrize(
+    ("mode", "command"),
+    [
+        ("package", 'CMD ["example-project"]'),
+        ("application", 'CMD ["python", "-m", "app"]'),
+        ("workspace", 'CMD ["python", "-m", "example_project"]'),
+    ],
+)
+def test_docker_output_is_optional_and_uses_locked_production_dependencies(
+    tmp_path: Path, mode: str, command: str
+) -> None:
+    """The production image and matching automation appear only when requested."""
+    destination = tmp_path / "docker-project"
+    render_project(destination, mode, enabled_options=("docker",))
+
+    dockerfile = (destination / "Dockerfile").read_text()
+    readme = (destination / "README.md").read_text()
+    ignore = (destination / ".dockerignore").read_text()
+    workflow = yaml.safe_load((destination / ".github/workflows/ci.yml").read_text())
+    dependabot = yaml.safe_load((destination / ".github/dependabot.yml").read_text())
+    commands = "\n".join(step.get("run", "") for step in workflow["jobs"]["quality"]["steps"])
+
+    assert "uv sync --locked --no-dev" in dockerfile
+    assert "COPY . ." in dockerfile
+    assert command in dockerfile
+    if mode == "workspace":
+        assert "--all-packages" in dockerfile
+    assert "docker build" in commands
+    assert ".env" in ignore
+    assert "datasets" in ignore
+    assert "checkpoints" in ignore
+    assert "root `Dockerfile`" in readme
+    assert any(update["package-ecosystem"] == "docker" for update in dependabot["updates"])
+
+
+def test_devcontainer_is_optional_and_uses_its_own_development_image(tmp_path: Path) -> None:
+    """The development container has separate config, CI, and Dependabot entries."""
+    destination = tmp_path / "devcontainer-project"
+    render_project(destination, "application", enabled_options=("devcontainer",))
+
+    config = json.loads((destination / ".devcontainer/devcontainer.json").read_text())
+    dockerfile = (destination / ".devcontainer/Dockerfile").read_text()
+    readme = (destination / "README.md").read_text()
+    workflow = yaml.safe_load((destination / ".github/workflows/ci.yml").read_text())
+    dependabot = yaml.safe_load((destination / ".github/dependabot.yml").read_text())
+    commands = "\n".join(step.get("run", "") for step in workflow["jobs"]["quality"]["steps"])
+
+    assert config["build"]["dockerfile"] == "Dockerfile"
+    assert "workspaceFolder" not in config
+    assert config["postCreateCommand"] == "uv sync --locked --group dev"
+    assert ".devcontainer/Dockerfile" in commands
+    assert "devcontainers/python:3-3.14-bookworm" in dockerfile
+    assert "astral-sh/uv:0.13.10" in dockerfile
+    assert "GPU access depends on the host" in readme
+    assert not (destination / "Dockerfile").exists()
+    assert any(
+        update["package-ecosystem"] == "docker" and update["directory"] == "/.devcontainer"
+        for update in dependabot["updates"]
+    )
+
+
+def test_production_and_development_containers_can_be_enabled_together(tmp_path: Path) -> None:
+    """Both container choices retain separate build files and update entries."""
+    destination = tmp_path / "both-containers-project"
+    render_project(destination, "package", enabled_options=("docker", "devcontainer"))
+
+    dependabot = yaml.safe_load((destination / ".github/dependabot.yml").read_text())
+    docker_directories = {
+        update["directory"] for update in dependabot["updates"] if update["package-ecosystem"] == "docker"
+    }
+    workflow = yaml.safe_load((destination / ".github/workflows/ci.yml").read_text())
+    commands = "\n".join(step.get("run", "") for step in workflow["jobs"]["quality"]["steps"])
+
+    assert (destination / "Dockerfile").is_file()
+    assert (destination / ".devcontainer/Dockerfile").is_file()
+    assert docker_directories == {"/", "/.devcontainer"}
+    assert "docker build --tag" in commands
+    assert "docker build --file .devcontainer/Dockerfile" in commands
+
+
+def test_display_name_is_escaped_in_devcontainer_json(tmp_path: Path) -> None:
+    """A human-readable name with quotes remains valid JSON."""
+    destination = tmp_path / "quoted-name-project"
+    render_project(
+        destination,
+        "application",
+        enabled_options=("devcontainer",),
+        answer_overrides={"project_name": 'Example "Project"'},
+    )
+
+    config = json.loads((destination / ".devcontainer/devcontainer.json").read_text())
+
+    assert config["name"] == 'Example "Project"'
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("project_name", "Line one\nLine two", "single-line name"),
+        ("project_slug", "example.invalid", "lowercase letters and digits"),
+        ("package_name", "not-a-package", "valid non-keyword Python identifier"),
+        ("package_name", "class", "valid non-keyword Python identifier"),
+    ],
+)
+def test_invalid_project_names_are_rejected(tmp_path: Path, key: str, value: str, message: str) -> None:
+    """Invalid output names fail at the Copier questionnaire boundary."""
+    destination = tmp_path / "invalid-name-project"
+
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        render_project(destination, "package", answer_overrides={key: value})
+
+    assert message in error.value.stderr

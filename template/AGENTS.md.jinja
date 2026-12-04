@@ -1,0 +1,18 @@
+# Agent instructions
+
+## Project context
+
+- Purpose: describe this project's purpose.
+- Architecture: document the main modules and their responsibilities.
+- Data and security: document local policies for data, secrets, and external services.
+
+## Development
+
+- Use uv to manage the environment and dependencies.
+- Run `uv run prek run --all-files` and `uv run pytest --cov` before committing.
+- Declare runtime dependencies in `pyproject.toml` and update `uv.lock` with uv.
+- Keep generated artifacts, credentials, and private data out of Git.
+
+## Local decisions
+
+Add project-specific architecture, testing, data, and deployment instructions here. Review this file when the project structure changes.
