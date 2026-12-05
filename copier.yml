@@ -74,4 +74,3 @@ include_ml_group:
   type: bool
   help: Add an optional package-independent ML dependency group and setup guidance.
   default: false
-
