@@ -118,7 +118,8 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
     assert "Template maintainer guidance" not in (destination / "AGENTS.md").read_text()
     assert not (destination / "copier.yml").exists()
     assert "git init" in (destination / "README.md").read_text()
-    assert "Migrate an existing project" in (destination / "README.md").read_text()
+    assert "Migrate an existing repository" in (ROOT / "README.md").read_text()
+    assert "Migrate an existing project" not in (destination / "README.md").read_text()
     assert not (destination / "template").exists()
     if mode == "workspace":
         assert not (destination / "packages").exists()
