@@ -18,23 +18,6 @@ uv run --script setup.py
 
 On first use, the bootstrap creates `uv.lock`; review and commit that file. Later setup runs use the committed lockfile without changing it.
 
-## Migrate an existing project
-
-Use `copier copy` for first-time adoption. Use `copier update` only after the project has a `.copier-answers.yml` file from a previous Copier run.
-
-1. Commit or stash existing work, create a migration branch, and run the command below from the existing repository root:
-
-   ```console
-   uvx --from "copier>=9.14.1,<10" copier copy https://github.com/matze298/py-project-template .
-   ```
-
-2. Answer the project questions. Choose the structure that best fits the repository and review the package name and other answers before continuing. Copier records these choices in `.copier-answers.yml`.
-3. Review every file Copier adds or replaces. The first `copy` has no previous template state for a three-way merge, so do not pass `--overwrite` or `--force`. Preserve project-specific dependencies, configuration, CI, and documentation; merge template defaults into them deliberately. If an existing file should be left untouched during rendering, use Copier's `--skip <path>` option and merge that file manually afterward.
-4. Inspect `git status --short`, review the tracked-file changes with `git diff`, and open each new or replaced file. Pay particular attention to `pyproject.toml`, `README.md`, `AGENTS.md`, and the workflows; the generated defaults are starting points, not a requirement to discard project policy.
-5. Run the setup and checks from the Development section. Keep the final project-specific configuration, then commit `.copier-answers.yml` and the template files you adopted together.
-
-For later template changes, first commit local work and make sure the working tree is clean, then run `uvx --from "copier>=9.14.1,<10" copier update`. Copier uses the saved answers and previous template revision to merge updates with committed project changes; review the resulting diff and resolve conflicts before committing. See the [Copier CLI reference](https://copier.readthedocs.io/en/latest/reference/cli/) for available options.
-
 {% if include_template_update_workflow %}## Template updates
 
 The `template-update` workflow checks for a newer tagged template release each Monday and can also be started from the Actions tab. When Copier produces changes, it opens or updates a pull request on `automation/copier-template-update`; review and merge that PR yourself.
