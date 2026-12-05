@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+DEPENDABOT_COOLDOWN_DAYS = 7
 
 
 def test_maintainer_tools_are_in_the_development_group() -> None:
@@ -42,6 +43,7 @@ def test_dependabot_updates_uv_and_github_actions_weekly() -> None:
     updates = [(entry["package-ecosystem"], entry["schedule"]["interval"]) for entry in dependabot["updates"]]
 
     assert updates == [("uv", "weekly"), ("github-actions", "weekly")]
+    assert all(entry["cooldown"]["default-days"] == DEPENDABOT_COOLDOWN_DAYS for entry in dependabot["updates"])
 
 
 def test_maintainer_hooks_reject_unresolved_merge_conflicts() -> None:

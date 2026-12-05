@@ -13,6 +13,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 MODES = ("package", "application", "workspace")
+DEPENDABOT_COOLDOWN_DAYS = 7
 
 
 def render_project(
@@ -84,6 +85,7 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
     assert any(hook["id"] == "check-merge-conflict" for repo in hooks["repos"] for hook in repo.get("hooks", []))
     assert workflow["jobs"]["quality"]["env"]["UV_LOCKED"] == "1"
     assert dependabot["updates"][0]["package-ecosystem"] == "uv"
+    assert all(update["cooldown"]["default-days"] == DEPENDABOT_COOLDOWN_DAYS for update in dependabot["updates"])
     commands = "\n".join(step.get("run", "") for step in workflow["jobs"]["quality"]["steps"])
     for tool in ("ruff", "ty", "prek", "pytest-cov"):
         assert tool in config
@@ -147,6 +149,7 @@ def test_docker_output_is_optional_and_uses_locked_production_dependencies(
     assert "*.safetensors" in ignore
     assert "# Local data and model artifacts" in ignore
     assert "root `Dockerfile`" in readme
+    assert all(update["cooldown"]["default-days"] == DEPENDABOT_COOLDOWN_DAYS for update in dependabot["updates"])
     if mode == "application":
         assert 'ENV PYTHONPATH="/app/src"' in dockerfile
         assert "COPY src ./src" in dockerfile

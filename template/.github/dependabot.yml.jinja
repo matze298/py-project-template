@@ -4,16 +4,24 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 {% if include_docker %}  - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 {% endif %}{% if include_devcontainer %}  - package-ecosystem: "docker"
     directory: "/.devcontainer"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 {% endif -%}
