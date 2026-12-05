@@ -24,13 +24,14 @@ def test_ml_group_is_optional_in_every_project_mode(tmp_path: Path, mode: str, m
     groups = config["dependency-groups"]
 
     assert ("ml" in groups) is enabled
-    assert config["tool"]["uv"]["default-groups"] == ["dev"]
-    guide = project / "ML_DEPENDENCIES.md"
-    assert guide.is_file() is enabled
+    default_groups = config["tool"]["uv"]["default-groups"]
+    assert "dev" in default_groups
+    assert "ml" not in default_groups
+    readme = (project / "README.md").read_text()
+    assert ("## Machine learning and compute" in readme) is enabled
+    assert not (project / "ML_DEPENDENCIES.md").exists()
     if enabled:
         assert groups["ml"] == []
-        content = guide.read_text()
         for example in ("JAX", "PyTorch", "TensorRT"):
-            assert example in content
-        assert "uv resolves all dependency groups together" in content
-        assert "ML_DEPENDENCIES.md" in (project / "README.md").read_text()
+            assert example in readme
+        assert "uv resolves dependency groups together" in readme

@@ -17,8 +17,9 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY --from=build /opt/venv /opt/venv
-{% if project_mode == "application" %}COPY app ./app
-CMD ["python", "-m", "app"]
+{% if project_mode == "application" %}ENV PYTHONPATH="/app/src"
+COPY src ./src
+CMD ["python", "-m", "{{ package_name }}"]
 {% elif project_mode == "workspace" %}CMD ["python", "-m", "{{ package_name }}"]
 {% else %}CMD ["{{ project_slug }}"]
 {% endif %}USER 10001

@@ -582,7 +582,6 @@ source = { virtual = "." }
 dev = [
     { name = "click" },
     { name = "copier" },
-    { name = "packaging" },
     { name = "prek" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -598,7 +597,6 @@ dev = [
 dev = [
     { name = "click", specifier = ">=8.1,<9" },
     { name = "copier", specifier = ">=9.14.1,<10" },
-    { name = "packaging", specifier = ">=24" },
     { name = "prek", specifier = ">=0.5" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-cov", specifier = ">=6" },

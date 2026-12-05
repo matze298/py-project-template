@@ -51,13 +51,3 @@ entry = "uv lock --check"
 language = "system"
 pass_filenames = false
 priority = 40
-{% if include_dependency_check %}
-[[repos.hooks]]
-id = "declared-dependencies"
-name = "Check declared runtime imports"
-entry = "uv run scripts/check_dependencies.py"
-language = "system"
-pass_filenames = false
-always_run = true
-priority = 50
-{% endif -%}

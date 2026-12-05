@@ -15,7 +15,7 @@ def test_maintainer_tools_are_in_the_development_group() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     dependencies = set(project["dependency-groups"]["dev"])
 
-    for package in ("copier", "packaging", "pytest", "pytest-cov", "ruff", "ty", "prek", "uv-build"):
+    for package in ("copier", "pytest", "pytest-cov", "ruff", "ty", "prek", "uv-build"):
         assert any(dependency.lower().startswith(package) for dependency in dependencies)
 
 

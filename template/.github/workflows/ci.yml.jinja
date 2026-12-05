@@ -29,8 +29,6 @@ jobs:
           uv run prek run --all-files
           uv run pytest --cov
           uv audit --no-group dev
-{% if include_dependency_check %}          uv run scripts/check_dependencies.py
-{% endif %}
 {% if project_mode == "package" %}          uv build
 {% endif %}
 {% if include_docker %}      - name: Build production Docker image

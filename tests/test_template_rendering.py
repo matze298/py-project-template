@@ -97,7 +97,12 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
     assert "Template maintainer guidance" not in (destination / "AGENTS.md").read_text()
     assert not (destination / "copier.yml").exists()
     assert "git init" in (destination / "README.md").read_text()
+    assert "Migrate an existing project" in (destination / "README.md").read_text()
     assert not (destination / "template").exists()
+    if mode == "workspace":
+        assert not (destination / "packages").exists()
+        assert "example-project" in project["dependency-groups"]["packages"]
+        assert "packages" in project["tool"]["uv"]["default-groups"]
     answers = (destination / ".copier-answers.yml").read_text()
     assert f"project_mode: {mode}" in answers
     assert not (destination / "Dockerfile").exists()
@@ -111,7 +116,7 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
     ("mode", "command"),
     [
         ("package", 'CMD ["example-project"]'),
-        ("application", 'CMD ["python", "-m", "app"]'),
+        ("application", 'CMD ["python", "-m", "example_project"]'),
         ("workspace", 'CMD ["python", "-m", "example_project"]'),
     ],
 )
@@ -138,7 +143,13 @@ def test_docker_output_is_optional_and_uses_locked_production_dependencies(
     assert ".env" in ignore
     assert "datasets" in ignore
     assert "checkpoints" in ignore
+    assert ".cache/" in ignore
+    assert "*.safetensors" in ignore
+    assert "# Local data and model artifacts" in ignore
     assert "root `Dockerfile`" in readme
+    if mode == "application":
+        assert 'ENV PYTHONPATH="/app/src"' in dockerfile
+        assert "COPY src ./src" in dockerfile
     assert any(update["package-ecosystem"] == "docker" for update in dependabot["updates"])
 
 

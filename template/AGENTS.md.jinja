@@ -6,12 +6,21 @@
 - Architecture: document the main modules and their responsibilities.
 - Data and security: document local policies for data, secrets, and external services.
 
+## Project structure and documentation
+
+- Keep the repository-root `README.md` concise and useful to both users and developers: explain what the project does, how to install and use it, and how to work on it.
+- In workspace mode, put package-specific behavior and implementation details in that package's root-level `README.md`; link to it from the root README when useful.
+- Put importable code in `src/<import_name>/`. In workspace mode, each package lives at the repository root in its distribution-name directory and owns its `pyproject.toml`, source, matching test tree, and README.
+- Keep this file generic. Add only policies and architecture that are specific to this project.
+
 ## Development
 
-- Use uv to manage the environment and dependencies.
-- Run `uv run prek run --all-files` and `uv run pytest --cov` before committing.
-- Declare runtime dependencies in `pyproject.toml` and update `uv.lock` with uv.
-- Keep generated artifacts, credentials, and private data out of Git.
+- Use uv to manage the environment and dependencies. Update `pyproject.toml` first and use uv to update `uv.lock`; do not edit the lockfile by hand.
+- Use type hints, Ruff, and ty. Keep intentional Ruff and ty suppressions inline beside the affected code with a short reason; avoid broad ignores that hide unrelated findings.
+- Use pytest for behavior implemented by this project. Mirror source paths under `tests/`, prefer fixed local fixtures at external boundaries, and do not test third-party or standard-library behavior.
+- Run `uv run prek run --all-files`, `uv run pytest --cov`, and `uv lock --check` before committing.
+- Use `uv tree` to inspect resolved dependencies. Declare direct runtime imports in the owning project's dependencies.
+- Keep generated artifacts, credentials, downloaded datasets, and private model files out of Git.
 
 ## Local decisions
 

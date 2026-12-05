@@ -12,23 +12,22 @@ dev = [
   "ruff>=0.11",
   "ty>=0.0.113",
   "prek>=0.5",
-{% if project_mode == "workspace" %}  "{{ package_name }}",
-{% endif %}
-{% if include_dependency_check %}  "packaging>=24",
-{% endif %}]
+]
 {% if include_ml_group %}ml = []
+{% endif %}
+{% if project_mode == "workspace" %}packages = ["{{ project_slug }}"]
 {% endif %}
 
 [tool.uv]
 package = {% if project_mode == "package" %}true{% else %}false{% endif %}
-default-groups = ["dev"]
+default-groups = {% if project_mode == "workspace" %}["dev", "packages"]{% else %}["dev"]{% endif %}
 {% if project_mode == "workspace" %}
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["{{ project_slug }}"]
 {% endif %}
 {% if project_mode == "workspace" %}
 [tool.uv.sources]
-{{ package_name }} = { workspace = true }
+{{ project_slug }} = { workspace = true }
 {% endif %}
 
 [tool.ruff]
@@ -58,31 +57,26 @@ convention = "google"
 "**/tests/**/*.py" = ["assert"]
 
 [tool.ty.rules]
-blanket-ignore-comment = "error"
+# Mirrors Astral's recommended strict configuration for migrations from mypy or pyright:
+# https://docs.astral.sh/ty/coming-from-mypy-or-pyright/
 dynamic-function-decorator-return = "error"
 missing-type-argument = "error"
 possibly-unresolved-reference = "warn"
-unsound-assignment = "error"
 unsound-return = "error"
-unsound-yield = "error"
-unsupported-dynamic-base = "warn"
-division-by-zero = "warn"
-possibly-missing-attribute = "warn"
-possibly-missing-import = "warn"
+missing-direct-dependency = {% if include_dependency_check %}"error"{% else %}"ignore"{% endif %}
 
-[tool.ty.analysis]
-strict-equality-semantics = true
-strict-generic-narrowing = true
+[tool.ty.project-manager]
+project = "uv"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"{% if project_mode == "workspace" %}, "packages"{% endif %}]
+testpaths = ["tests"{% if project_mode == "workspace" %}, "{{ project_slug }}"{% endif %}]
 addopts = ["--import-mode=importlib"]
-{% if project_mode == "application" %}pythonpath = ["."]
+{% if project_mode == "application" %}pythonpath = ["src"]
 {% endif %}
 
 [tool.coverage.run]
 branch = true
-source = ["{% if project_mode == 'package' %}src/{{ package_name }}{% elif project_mode == 'application' %}app{% else %}packages{% endif %}"]
+source = ["{% if project_mode == 'workspace' %}{{ project_slug }}/src/{{ package_name }}{% else %}src/{{ package_name }}{% endif %}"]
 
 [tool.coverage.report]
 show_missing = true

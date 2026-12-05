@@ -8,7 +8,6 @@ requires-python = ">=3.12"
 dev = [
   "click>=8.1,<9",
   "copier>=9.14.1,<10",
-  "packaging>=24",
   "pytest>=8",
   "pytest-cov>=6",
   "PyYAML>=6",
@@ -48,21 +47,12 @@ convention = "google"
 "**/tests/**/*.py" = ["assert"]
 
 [tool.ty.rules]
-blanket-ignore-comment = "error"
+# Mirrors Astral's recommended strict configuration for migrations from mypy or pyright:
+# https://docs.astral.sh/ty/coming-from-mypy-or-pyright/
 dynamic-function-decorator-return = "error"
 missing-type-argument = "error"
 possibly-unresolved-reference = "warn"
-unsound-assignment = "error"
 unsound-return = "error"
-unsound-yield = "error"
-unsupported-dynamic-base = "warn"
-division-by-zero = "warn"
-possibly-missing-attribute = "warn"
-possibly-missing-import = "warn"
-
-[tool.ty.analysis]
-strict-equality-semantics = true
-strict-generic-narrowing = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

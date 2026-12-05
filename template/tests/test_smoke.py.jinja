@@ -1,8 +1,0 @@
-"""Smoke tests for {{ project_name }}."""
-
-from app import greeting
-
-
-def test_greeting() -> None:
-    """The application provides its starter greeting."""
-    assert greeting() == {{ ("Hello from " ~ project_name ~ ".")|tojson }}
