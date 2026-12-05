@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      UV_LOCKED: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "{{ python_version }}"
+          enable-cache: true
+      - name: Install locked development dependencies
+        run: uv sync --locked --group dev
+      - name: Run repository checks
+        run: |
+          uv run prek run --all-files
+{% if project_mode == "application" %}          PYTHONPATH=src uv run import-linter lint
+{% else %}          uv run import-linter lint
+{% endif %}
+          uv run pytest --cov
+          uv audit --no-group dev
+{% if project_mode == "package" %}          uv build
+{% endif %}
+{% if include_docker %}      - name: Build production Docker image
+        run: docker build --tag "{{ project_slug }}:ci" .
+{% endif %}
+{% if include_devcontainer %}      - name: Build development container image
+        run: docker build --file .devcontainer/Dockerfile --tag "{{ project_slug }}-devcontainer:ci" .
+{% endif %}
+      - name: Audit GitHub Actions
+        uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
+        with:
+          advanced-security: false

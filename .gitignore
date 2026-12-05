@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.ty_cache/
+.generated-smoke/
+
+# Local planning artifacts are not part of the template repository.
+docs/superpowers/
+.superpowers/

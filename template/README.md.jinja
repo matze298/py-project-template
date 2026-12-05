@@ -1,0 +1,64 @@
+# {{ project_name }}
+
+{{ project_name }} is a Python project managed with uv. Keep this file focused on project-level setup, usage, and development. In workspace mode, put package-specific documentation in each package's `README.md`.
+
+## Setup
+
+Initialize Git before bootstrap so local hooks can be installed:
+
+```console
+git init
+```
+
+Install uv 0.12.3 or newer, then bootstrap the environment and local Git hooks:
+
+```console
+uv run --script setup.py
+```
+
+On first use, the bootstrap creates `uv.lock`; review and commit that file. Later setup runs use the committed lockfile without changing it.
+
+## Migrate an existing project
+
+Start from a clean working tree and create a branch so you can review or revert the adoption. From the project root, run:
+
+```console
+uvx copier copy <template-repository> .
+```
+
+Choose the mode that matches the repository. Copier may ask before replacing existing files. Review `git diff` carefully: keep project-specific code, dependencies, and policies, and merge the generated tooling and documentation into them. Run setup and the generated checks, then commit `.copier-answers.yml` and the template files you adopted together. Later template changes can be applied with `uvx copier update` after committing local changes and making sure the working tree is clean.
+
+
+## Development
+
+```console
+uv run prek run --all-files
+uv run pytest --cov
+uv lock --check
+{% if project_mode == "application" %}PYTHONPATH=src uv run import-linter lint
+{% else %}uv run import-linter lint
+{% endif %}
+```
+
+The project uses Python {{ python_version }} or newer. The selected project structure is `{{ project_mode }}`. Use `uv tree` to inspect the resolved dependency tree. `ty` checks undeclared direct imports when the dependency check is enabled.
+
+{% if project_mode == "workspace" %}## Workspace packages
+
+Each package lives at the repository root in its package-name directory, such as `package_a/`. It owns a `pyproject.toml`, `src/<package_name>/`, `tests/<package_name>/`, and `README.md`. Use the same underscore name for the member directory, distribution, and Python imports. The root `packages` dependency group installs workspace members for development without mixing them into the `dev` tooling group. When adding a member, update `tool.uv.workspace.members`, `dependency-groups.packages`, and `tool.uv.sources` in the root `pyproject.toml`; add its import package to `tool.importlinter.root_packages` and the acyclic-siblings contract. The workspace test checks for cycles between all listed members while allowing one-way imports.
+
+{% endif %}{% if include_ml_group %}## Machine learning and compute
+
+The optional `ml` dependency group is empty and is not included in the default environment. Add project-selected packages with `uv add --group ml <package>`. A project may choose JAX, PyTorch, TensorRT, or another stack; check its Python, platform, driver, and index requirements and configure them in this project's `pyproject.toml`. Use `uv sync --group ml` on an appropriate machine. uv resolves dependency groups together, so incompatible compute stacks may need explicit conflicts or separate environments.
+
+{% endif %}## Project-specific guidance
+
+Keep project architecture, data handling, deployment, and agent policies in `AGENTS.md` and the relevant package README. Optional packages and platform-specific package sources belong in this project's `pyproject.toml`.
+{% if include_docker %}
+## Production container
+
+The root `Dockerfile` builds a production runtime image from the committed `uv.lock`. Update its base image or runtime command when the project needs system libraries, a GPU stack, or a different entry point.
+{% endif %}{% if include_devcontainer %}
+## Development container
+
+Open the repository in a compatible Dev Container to use its separate development image. GPU access depends on the host's container runtime and hardware; the template does not configure device mounts.
+{% endif -%}

@@ -1,0 +1,30 @@
+# Repository metadata and local Python environments
+.git
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+.ty_cache
+.coverage
+htmlcov
+
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local data and model artifacts
+.cache/
+datasets/
+data/
+artifacts/
+checkpoints/
+models/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.onnx

@@ -1,0 +1,5 @@
+# The Dev Container is a development environment; its project environment is
+# synchronized after the workspace is mounted by devcontainer.json.
+FROM mcr.microsoft.com/devcontainers/python:3-{{ python_version }}-bookworm
+COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /usr/local/bin/
+ENV UV_LINK_MODE=copy

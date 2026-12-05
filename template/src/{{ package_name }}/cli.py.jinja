@@ -1,0 +1,10 @@
+"""Command-line entry point for {{ project_name }}."""
+
+import sys
+
+from {{ package_name }}.greeting import greeting
+
+
+def main() -> None:
+    """Print the starter greeting."""
+    sys.stdout.write(f"{greeting()}\n")
