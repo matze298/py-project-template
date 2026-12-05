@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import] - Copier is invoked with fixed source and answers.
@@ -54,14 +55,17 @@ def render_project(
             assert not contents.endswith(b"\n\n"), path
 
 
-def run_command(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+def run_command(command: list[str], cwd: Path, *, unlock: bool = False) -> subprocess.CompletedProcess[str]:
     """Run a fixed local tool command in a generated project.
 
     Returns:
         The completed process.
     """
+    environment = os.environ.copy()
+    if unlock:
+        environment.pop("UV_LOCKED", None)
     return subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true] - fixed local tools and arguments.
-        command, cwd=cwd, check=False, capture_output=True, text=True
+        command, cwd=cwd, check=False, capture_output=True, text=True, env=environment
     )
 
 
@@ -245,7 +249,7 @@ def test_workspace_cycle_check_allows_one_way_imports_and_rejects_cycles(tmp_pat
     uv = shutil.which("uv")
     assert uv is not None
     # WHEN the one-way import is checked
-    lock = run_command([uv, "lock"], cwd=destination)
+    lock = run_command([uv, "lock"], cwd=destination, unlock=True)
     assert lock.returncode == 0, lock.stdout + lock.stderr
     sync = run_command([uv, "sync", "--locked", "--group", "dev"], cwd=destination)
     assert sync.returncode == 0, sync.stdout + sync.stderr
