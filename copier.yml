@@ -8,6 +8,7 @@ _exclude:
   - "Dockerfile.production-disabled"
   - "{{ '.dockerignore' if not include_docker else '.never-match' }}"
   - "{{ '.devcontainer/**' if not include_devcontainer else '.never-match' }}"
+  - "{{ '.github/workflows/template-update.yml' if not include_template_update_workflow else '.never-match' }}"
 
 project_name:
   type: str
@@ -74,3 +75,8 @@ include_ml_group:
   type: bool
   help: Add an optional package-independent ML dependency group and setup guidance.
   default: false
+
+include_template_update_workflow:
+  type: bool
+  help: Open a pull request when a new Copier template release is available.
+  default: true

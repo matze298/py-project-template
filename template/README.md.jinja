@@ -28,6 +28,12 @@ uvx copier copy <template-repository> .
 
 Choose the mode that matches the repository. Copier may ask before replacing existing files. Review `git diff` carefully: keep project-specific code, dependencies, and policies, and merge the generated tooling and documentation into them. Run setup and the generated checks, then commit `.copier-answers.yml` and the template files you adopted together. Later template changes can be applied with `uvx copier update` after committing local changes and making sure the working tree is clean.
 
+{% if include_template_update_workflow %}## Template updates
+
+The `template-update` workflow checks for a newer tagged template release each Monday and can also be started from the Actions tab. When Copier produces changes, it opens or updates a pull request on `automation/copier-template-update`; review and merge that PR yourself.
+
+In repository settings, enable **Allow GitHub Actions to create and approve pull requests**. The workflow uses `GITHUB_TOKEN` by default. To have update PR checks start automatically, add a repository secret named `COPIER_UPDATE_TOKEN` containing a fine-grained personal access token or GitHub App token with contents and pull-request write access. GitHub may hold checks from the built-in token for approval, depending on repository policy.
+{% endif %}
 
 ## Development
 
