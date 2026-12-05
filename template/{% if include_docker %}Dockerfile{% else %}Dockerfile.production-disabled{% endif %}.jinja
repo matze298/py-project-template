@@ -20,6 +20,6 @@ COPY --from=build /opt/venv /opt/venv
 {% if project_mode == "application" %}ENV PYTHONPATH="/app/src"
 COPY src ./src
 CMD ["python", "-m", "{{ package_name }}"]
-{% elif project_mode == "workspace" %}CMD ["python", "-m", "{{ package_name }}"]
+{% elif project_mode == "workspace" %}# Add a command after choosing the workspace package to run.
 {% else %}CMD ["{{ project_slug }}"]
 {% endif %}USER 10001

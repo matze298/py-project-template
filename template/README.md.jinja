@@ -28,19 +28,23 @@ uvx copier copy <template-repository> .
 
 Choose the mode that matches the repository. Copier may ask before replacing existing files. Review `git diff` carefully: keep project-specific code, dependencies, and policies, and merge the generated tooling and documentation into them. Run setup and the generated checks, then commit `.copier-answers.yml` and the template files you adopted together. Later template changes can be applied with `uvx copier update` after committing local changes and making sure the working tree is clean.
 
+
 ## Development
 
 ```console
 uv run prek run --all-files
 uv run pytest --cov
 uv lock --check
+{% if project_mode == "application" %}PYTHONPATH=src uv run import-linter lint
+{% else %}uv run import-linter lint
+{% endif %}
 ```
 
 The project uses Python {{ python_version }} or newer. The selected project structure is `{{ project_mode }}`. Use `uv tree` to inspect the resolved dependency tree. `ty` checks undeclared direct imports when the dependency check is enabled.
 
 {% if project_mode == "workspace" %}## Workspace packages
 
-Each package lives at the repository root in its distribution-name directory, such as `my-package/`. It owns a `pyproject.toml`, `src/<import_name>/`, `tests/<import_name>/`, and `README.md`. The root `packages` dependency group installs workspace members for development without mixing them into the `dev` tooling group. When adding a member, update `tool.uv.workspace.members`, `dependency-groups.packages`, and `tool.uv.sources` in the root `pyproject.toml`.
+Each package lives at the repository root in its package-name directory, such as `package_a/`. It owns a `pyproject.toml`, `src/<package_name>/`, `tests/<package_name>/`, and `README.md`. Use the same underscore name for the member directory, distribution, and Python imports. The root `packages` dependency group installs workspace members for development without mixing them into the `dev` tooling group. When adding a member, update `tool.uv.workspace.members`, `dependency-groups.packages`, and `tool.uv.sources` in the root `pyproject.toml`; add its import package to `tool.importlinter.root_packages` and the acyclic-siblings contract. The workspace test checks for cycles between all listed members while allowing one-way imports.
 
 {% endif %}{% if include_ml_group %}## Machine learning and compute
 

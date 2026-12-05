@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 DEPENDABOT_COOLDOWN_DAYS = 7
 
 
+def test_maintainer_guidance_includes_shared_python_preferences() -> None:
+    """The Copier repository follows the common testing and comment style."""
+    agents = (ROOT / "AGENTS.md").read_text()
+
+    assert "type hints and Google-style docstrings" in agents
+    assert "# GIVEN`, `# WHEN`, and `# THEN`" in agents
+    assert "Keep comments concise" in agents
+
+
 def test_maintainer_tools_are_in_the_development_group() -> None:
     """The locked maintainer environment includes generator and quality tools."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())

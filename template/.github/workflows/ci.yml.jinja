@@ -27,6 +27,9 @@ jobs:
       - name: Run repository checks
         run: |
           uv run prek run --all-files
+{% if project_mode == "application" %}          PYTHONPATH=src uv run import-linter lint
+{% else %}          uv run import-linter lint
+{% endif %}
           uv run pytest --cov
           uv audit --no-group dev
 {% if project_mode == "package" %}          uv build

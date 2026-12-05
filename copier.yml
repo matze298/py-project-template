@@ -3,7 +3,8 @@ _templates_suffix: .jinja
 _exclude:
   - "{{ 'src/**' if project_mode == 'workspace' else '.never-match' }}"
   - "{{ 'tests/' ~ package_name ~ '/**' if project_mode == 'workspace' else '.never-match' }}"
-  - "{{ project_slug ~ '/**' if project_mode != 'workspace' else '.never-match' }}"
+  - "{{ package_name ~ '/**' if project_mode != 'workspace' else '.never-match' }}"
+  - "{{ 'tests/test_workspace_import_cycles.py' if project_mode != 'workspace' else '.never-match' }}"
   - "Dockerfile.production-disabled"
   - "{{ '.dockerignore' if not include_docker else '.never-match' }}"
   - "{{ '.devcontainer/**' if not include_devcontainer else '.never-match' }}"
@@ -19,7 +20,7 @@ project_name:
 
 project_slug:
   type: str
-  help: Repository and distribution name, using hyphens where appropriate.
+  help: Repository name in lowercase hyphen form; Python package metadata uses the separate package name.
   default: "{{ project_name|lower|replace(' ', '-') }}"
   validator: >-
     {% if not (project_slug | regex_search('^[a-z0-9]+(-[a-z0-9]+)*$')) %}
@@ -73,3 +74,4 @@ include_ml_group:
   type: bool
   help: Add an optional package-independent ML dependency group and setup guidance.
   default: false
+

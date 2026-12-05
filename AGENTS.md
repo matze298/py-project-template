@@ -2,6 +2,14 @@
 
 This repository is the source for a Copier template. Keep the template source, generated output, and this maintainer policy distinct.
 
+## Shared Python preferences
+
+- Use type hints and Google-style docstrings for Python code.
+- Structure behavior tests with separate `# GIVEN`, `# WHEN`, and `# THEN` comments; keep each comment concise and specific.
+- Keep comments concise and focused on why the code or decision needs explanation.
+- Test this project's behavior with fixed local fixtures; do not test third-party or standard-library behavior.
+- Keep changes scoped to the requested behavior and use inline Ruff or ty suppressions with a short reason.
+
 ## Local workflow
 
 - Use `uv run prek run --all-files` and `uv run pytest --cov` before committing.

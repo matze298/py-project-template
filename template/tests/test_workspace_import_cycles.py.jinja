@@ -1,0 +1,27 @@
+"""Checks that workspace packages have no cyclic dependencies."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+import grimp
+
+
+def test_workspace_packages_have_no_circular_imports() -> None:
+    """One-way package imports are allowed, but package cycles are not."""
+    # GIVEN the package roots listed in the uv workspace
+    workspace = tomllib.loads(Path("pyproject.toml").read_text())["tool"]["uv"]["workspace"]
+    packages = [
+        tomllib.loads(Path(member, "pyproject.toml").read_text())["project"]["name"]
+        for member in workspace["members"]
+    ]
+    if len(packages) < 2:
+        return
+
+    # WHEN imports between those packages are analyzed
+    graph = grimp.build_graph(*packages)
+    cycle_breakers = graph.nominate_cycle_breakers(*packages)
+
+    # THEN no package dependency needs to be removed to make the graph acyclic
+    assert not cycle_breakers, f"Remove package imports to eliminate cycles: {sorted(cycle_breakers)}"

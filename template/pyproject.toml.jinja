@@ -1,5 +1,5 @@
 [project]
-name = "{{ project_slug }}{% if project_mode == "workspace" %}-workspace{% endif %}"
+name = "{% if project_mode == 'workspace' %}{{ project_slug }}-workspace{% else %}{{ package_name }}{% endif %}"
 version = "0.1.0"
 requires-python = ">={{ python_version }}"
 dependencies = []
@@ -12,10 +12,13 @@ dev = [
   "ruff>=0.11",
   "ty>=0.0.113",
   "prek>=0.5",
+  "import-linter>=2.17,<3",
+{% if project_mode == "workspace" %}  "grimp>=3.20,<4",
+{% endif %}
 ]
 {% if include_ml_group %}ml = []
 {% endif %}
-{% if project_mode == "workspace" %}packages = ["{{ project_slug }}"]
+{% if project_mode == "workspace" %}packages = ["{{ package_name }}"]
 {% endif %}
 
 [tool.uv]
@@ -23,11 +26,11 @@ package = {% if project_mode == "package" %}true{% else %}false{% endif %}
 default-groups = {% if project_mode == "workspace" %}["dev", "packages"]{% else %}["dev"]{% endif %}
 {% if project_mode == "workspace" %}
 [tool.uv.workspace]
-members = ["{{ project_slug }}"]
+members = ["{{ package_name }}"]
 {% endif %}
 {% if project_mode == "workspace" %}
 [tool.uv.sources]
-{{ project_slug }} = { workspace = true }
+{{ package_name }} = { workspace = true }
 {% endif %}
 
 [tool.ruff]
@@ -68,15 +71,24 @@ missing-direct-dependency = {% if include_dependency_check %}"error"{% else %}"i
 [tool.ty.project-manager]
 project = "uv"
 
+[tool.importlinter]
+{% if project_mode == "workspace" %}root_packages = ["{{ package_name }}"]
+{% else %}root_package = "{{ package_name }}"
+{% endif %}
+[[tool.importlinter.contracts]]
+name = "Package internals are acyclic"
+type = "acyclic_siblings"
+ancestors = ["{{ package_name }}"]
+
 [tool.pytest.ini_options]
-testpaths = ["tests"{% if project_mode == "workspace" %}, "{{ project_slug }}"{% endif %}]
+testpaths = ["tests"{% if project_mode == "workspace" %}, "{{ package_name }}"{% endif %}]
 addopts = ["--import-mode=importlib"]
 {% if project_mode == "application" %}pythonpath = ["src"]
 {% endif %}
 
 [tool.coverage.run]
 branch = true
-source = ["{% if project_mode == 'workspace' %}{{ project_slug }}/src/{{ package_name }}{% else %}src/{{ package_name }}{% endif %}"]
+source = ["{% if project_mode == 'workspace' %}{{ package_name }}/src/{{ package_name }}{% else %}src/{{ package_name }}{% endif %}"]
 
 [tool.coverage.report]
 show_missing = true
