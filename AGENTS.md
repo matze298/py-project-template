@@ -24,6 +24,6 @@ This repository is the source for a Copier template. Keep the template source, g
 - Exercise every affected Copier answer combination and inspect rendered paths and contents before committing.
 - Keep enabled and disabled container output distinct: the production image is for runtime, while the DevContainer is for development. Neither should assume GPU access or mount local data/secrets by default.
 - Treat a generated project as a normal, clean Git repo with `.copier-answers.yml`; commit downstream work before running `copier update`, review the diff, resolve conflicts, and run generated checks.
-- Release the template with PEP 440-compatible Git tags. Do not commit or merge downstream update changes automatically; template users own that review and commit.
+- Release the template with PEP 440-compatible Git tags. Template update workflows may create review branches and pull requests; never merge those updates automatically.
 - Keep framework, accelerator, dataset, model storage, and remote service choices opt-in and project-owned.
 - Keep the Copier update lifecycle test local and self-contained; it must not contact GitHub or mutate real downstream repositories.

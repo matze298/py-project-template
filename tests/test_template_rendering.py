@@ -83,6 +83,7 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
         "setup.py",
         "prek.toml",
         ".github/workflows/ci.yml",
+        ".github/workflows/template-update.yml",
         ".github/dependabot.yml",
         ".copier-answers.yml",
     }
@@ -117,7 +118,8 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
     assert "Template maintainer guidance" not in (destination / "AGENTS.md").read_text()
     assert not (destination / "copier.yml").exists()
     assert "git init" in (destination / "README.md").read_text()
-    assert "Migrate an existing project" in (destination / "README.md").read_text()
+    assert "Migrate an existing repository" in (ROOT / "README.md").read_text()
+    assert "Migrate an existing project" not in (destination / "README.md").read_text()
     assert not (destination / "template").exists()
     if mode == "workspace":
         assert not (destination / "packages").exists()
@@ -165,6 +167,51 @@ def test_generated_agent_preferences_and_import_linter_config(tmp_path: Path, mo
         assert any(dependency.startswith("grimp>=") for dependency in project["dependency-groups"]["dev"])
     else:
         assert import_linter["root_package"] == "example_project"
+
+
+def test_template_update_workflow_can_be_disabled(tmp_path: Path) -> None:
+    """The workflow is omitted when a project opts out of automatic template PRs."""
+    destination = tmp_path / "without-template-updates"
+    render_project(
+        destination,
+        "package",
+        answer_overrides={"include_template_update_workflow": "false"},
+    )
+
+    assert not (destination / ".github/workflows/template-update.yml").exists()
+    assert "## Template updates" not in (destination / "README.md").read_text()
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_template_update_workflow_is_safe_and_documented(tmp_path: Path, mode: str) -> None:
+    """The updater targets the default branch and leaves review/merge to maintainers."""
+    destination = tmp_path / f"{mode}-template-updates"
+    render_project(destination, mode)
+    workflow = yaml.load((destination / ".github/workflows/template-update.yml").read_text(), Loader=yaml.BaseLoader)
+    job = workflow["jobs"]["update-template"]
+    steps = job["steps"]
+    checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
+    update = next(step for step in steps if "copier update" in step.get("run", ""))
+    pull_request = next(step for step in steps if "create-pull-request@" in step.get("uses", ""))
+    readme = (destination / "README.md").read_text()
+    agents = (destination / "AGENTS.md").read_text()
+
+    assert workflow["on"]["schedule"] == [{"cron": "37 6 * * 1"}]
+    assert "workflow_dispatch" in workflow["on"]
+    assert workflow["permissions"] == {"contents": "write", "pull-requests": "write"}
+    assert job["if"] == "${{ github.ref_name == github.event.repository.default_branch }}"
+    assert all(re.search(r"@[0-9a-f]{40}(?:\s+#|$)", step.get("uses", "")) for step in steps if "uses" in step)
+    assert checkout["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert "copier update --defaults" in update["run"]
+    assert "COPIER_UPDATE_TOKEN" in pull_request["with"]["token"]
+    assert "github.token" in pull_request["with"]["token"]
+    assert pull_request["with"]["branch"] == "automation/copier-template-update"
+    assert pull_request["with"]["base"] == "${{ github.event.repository.default_branch }}"
+    assert "merge" not in pull_request["with"]
+    assert "Template updates" in readme
+    assert "COPIER_UPDATE_TOKEN" in readme
+    assert "Allow GitHub Actions to create and approve pull requests" in readme
+    assert "Do not merge template update PRs automatically" in agents
 
 
 @pytest.mark.parametrize(
