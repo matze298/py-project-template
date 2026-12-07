@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -35,7 +36,7 @@ jobs:
 {% if project_mode == "package" %}          uv build
 {% endif %}
 {% if include_docker %}      - name: Build production Docker image
-        run: docker build --tag "{{ project_slug }}:ci" .
+        run: docker build --file docker/Dockerfile --tag "{{ project_slug }}:ci" .
 {% endif %}
 {% if include_devcontainer %}      - name: Build development container image
         run: docker build --file .devcontainer/Dockerfile --tag "{{ project_slug }}-devcontainer:ci" .
