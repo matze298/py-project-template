@@ -52,7 +52,10 @@ Keep project architecture, data handling, deployment, and agent policies in `AGE
 {% if include_docker %}
 ## Production container
 
-The root `Dockerfile` builds a production runtime image from the committed `uv.lock`. Update its base image or runtime command when the project needs system libraries, a GPU stack, or a different entry point.
+`docker/Dockerfile` builds a production runtime image from the committed `uv.lock` using the repository root as its build context. Update its base image or runtime command when the project needs system libraries, a GPU stack, or a different entry point.
+{% if include_docker_publish %}
+The optional image publishing workflow pushes this image to GitHub Container Registry on updates to `main`. Enable package publishing in the repository's Actions settings if GitHub requires it.
+{% endif -%}
 {% endif %}{% if include_devcontainer %}
 ## Development container
 

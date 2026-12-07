@@ -36,6 +36,7 @@ def render_project(
         "project_mode": mode,
         "python_version": "3.14",
         "include_docker": str("docker" in enabled_options).lower(),
+        "include_docker_publish": str("docker-publish" in enabled_options).lower(),
         "include_devcontainer": str("devcontainer" in enabled_options).lower(),
         "include_ml_group": str("ml" in enabled_options).lower(),
     }
@@ -144,6 +145,30 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
 
 
 @pytest.mark.parametrize("mode", MODES)
+def test_generated_ci_runs_for_pull_requests_and_main_pushes(tmp_path: Path, mode: str) -> None:
+    """Generated CI avoids duplicate push runs for pull request branches."""
+    destination = tmp_path / mode
+    render_project(destination, mode)
+
+    workflow = yaml.safe_load((destination / ".github/workflows/ci.yml").read_text())
+    triggers = workflow.get("on", workflow.get(True))
+
+    assert triggers["push"]["branches"] == ["main"]
+    assert "pull_request" in triggers
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_docker_outputs_are_absent_by_default(tmp_path: Path, mode: str) -> None:
+    """The default output does not create Dockerfiles or publishing workflows."""
+    destination = tmp_path / mode
+    render_project(destination, mode)
+
+    assert not (destination / "Dockerfile").exists()
+    assert not (destination / "docker/Dockerfile").exists()
+    assert not (destination / ".github/workflows/publish-image.yml").exists()
+
+
+@pytest.mark.parametrize("mode", MODES)
 def test_generated_agent_preferences_and_import_linter_config(tmp_path: Path, mode: str) -> None:
     """Generated guidance captures shared preferences and configures Import Linter."""
     destination = tmp_path / mode
@@ -229,7 +254,7 @@ def test_docker_output_is_optional_and_uses_locked_production_dependencies(
     destination = tmp_path / "docker-project"
     render_project(destination, mode, enabled_options=("docker",))
 
-    dockerfile = (destination / "Dockerfile").read_text()
+    dockerfile = (destination / "docker/Dockerfile").read_text()
     readme = (destination / "README.md").read_text()
     ignore = (destination / ".dockerignore").read_text()
     workflow = yaml.safe_load((destination / ".github/workflows/ci.yml").read_text())
@@ -244,18 +269,51 @@ def test_docker_output_is_optional_and_uses_locked_production_dependencies(
     else:
         assert command in dockerfile
     assert "docker build" in commands
+    assert "docker build --file docker/Dockerfile" in commands
+    assert not (destination / "Dockerfile").exists()
+    assert not (destination / ".github/workflows/publish-image.yml").exists()
     assert ".env" in ignore
     assert "datasets" in ignore
     assert "checkpoints" in ignore
     assert ".cache/" in ignore
     assert "*.safetensors" in ignore
     assert "# Local data and model artifacts" in ignore
-    assert "root `Dockerfile`" in readme
+    assert "`docker/Dockerfile`" in readme
     assert all(update["cooldown"]["default-days"] == DEPENDABOT_COOLDOWN_DAYS for update in dependabot["updates"])
     if mode == "application":
         assert 'ENV PYTHONPATH="/app/src"' in dockerfile
         assert "COPY src ./src" in dockerfile
-    assert any(update["package-ecosystem"] == "docker" for update in dependabot["updates"])
+    assert any(
+        update["package-ecosystem"] == "docker" and update["directory"] == "/docker" for update in dependabot["updates"]
+    )
+
+
+def test_docker_publishing_is_opt_in_and_targets_main(tmp_path: Path) -> None:
+    """GHCR publishing is generated only when explicitly selected with Docker."""
+    destination = tmp_path / "publishing-project"
+    render_project(destination, "package", enabled_options=("docker", "docker-publish"))
+
+    workflow = yaml.safe_load((destination / ".github/workflows/publish-image.yml").read_text())
+    triggers = workflow.get("on", workflow.get(True))
+    publisher = workflow["jobs"]["publish"]
+    build = next(step for step in publisher["steps"] if step.get("id") == "image")
+    contents = (destination / ".github/workflows/publish-image.yml").read_text()
+
+    assert triggers["push"]["branches"] == ["main"]
+    assert "workflow_dispatch" in triggers
+    assert publisher["if"] == "${{ github.ref == 'refs/heads/main' }}"
+    assert workflow["permissions"] == {"contents": "read", "packages": "write"}
+    assert build["with"]["file"] == "docker/Dockerfile"
+    assert build["with"]["context"] == "."
+    assert "ghcr.io/${{ github.repository }}:latest" in build["with"]["tags"]
+    assert "IMAGE_DIGEST" in contents
+    assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in contents
+
+
+def test_docker_publishing_requires_production_docker(tmp_path: Path) -> None:
+    """Image publishing cannot be enabled without the production image."""
+    with pytest.raises(subprocess.CalledProcessError):
+        render_project(tmp_path / "publishing-without-docker", "package", enabled_options=("docker-publish",))
 
 
 def test_workspace_cycle_check_allows_one_way_imports_and_rejects_cycles(tmp_path: Path) -> None:
@@ -353,10 +411,11 @@ def test_production_and_development_containers_can_be_enabled_together(tmp_path:
     workflow = yaml.safe_load((destination / ".github/workflows/ci.yml").read_text())
     commands = "\n".join(step.get("run", "") for step in workflow["jobs"]["quality"]["steps"])
 
-    assert (destination / "Dockerfile").is_file()
+    assert (destination / "docker/Dockerfile").is_file()
+    assert not (destination / "Dockerfile").exists()
     assert (destination / ".devcontainer/Dockerfile").is_file()
-    assert docker_directories == {"/", "/.devcontainer"}
-    assert "docker build --tag" in commands
+    assert docker_directories == {"/docker", "/.devcontainer"}
+    assert "docker build --file docker/Dockerfile" in commands
     assert "docker build --file .devcontainer/Dockerfile" in commands
 
 
