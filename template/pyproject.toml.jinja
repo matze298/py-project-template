@@ -33,6 +33,10 @@ members = ["{{ package_name }}"]
 {{ package_name }} = { workspace = true }
 {% endif %}
 
+[tool.uv.audit]
+# Add vulnerability IDs here to exclude accepted findings from audit results.
+ignore = []
+
 [tool.ruff]
 target-version = "py{{ python_version|replace('.', '') }}"
 line-length = 120

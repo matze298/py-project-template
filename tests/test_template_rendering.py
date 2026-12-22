@@ -71,7 +71,7 @@ def run_command(command: list[str], cwd: Path, *, unlock: bool = False) -> subpr
 
 
 @pytest.mark.parametrize("mode", MODES)
-def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Path, mode: str) -> None:
+def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Path, mode: str) -> None:  # ruff: ignore[too-many-statements] -- checks every rendered contract
     """Rendered projects share the toolchain and preserve their selected mode."""
     destination = tmp_path / "example-project"
     render_project(destination, mode)
@@ -102,6 +102,11 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
     assert project["project"]["requires-python"] == ">=3.14"
     assert project["dependency-groups"]["dev"]
     assert any(hook["id"] == "check-merge-conflict" for repo in hooks["repos"] for hook in repo.get("hooks", []))
+    assert any(
+        hook["id"] == "uv-audit" and hook["entry"] == "uv audit --no-group dev"
+        for repo in hooks["repos"]
+        for hook in repo.get("hooks", [])
+    )
     assert workflow["jobs"]["quality"]["env"]["UV_LOCKED"] == "1"
     assert dependabot["updates"][0]["package-ecosystem"] == "uv"
     assert all(update["cooldown"]["default-days"] == DEPENDABOT_COOLDOWN_DAYS for update in dependabot["updates"])
@@ -113,9 +118,11 @@ def test_rendered_project_contains_shared_tooling_and_records_mode(tmp_path: Pat
         "uv run prek",
         "uv run import-linter lint",
         "uv run pytest --cov",
-        "uv audit --no-group dev",
     ):
         assert command in commands
+    assert "uv audit" not in commands
+    assert "[tool.uv.audit]" in config
+    assert "ignore = []" in config
     assert "Template maintainer guidance" not in (destination / "AGENTS.md").read_text()
     assert not (destination / "copier.yml").exists()
     assert "git init" in (destination / "README.md").read_text()

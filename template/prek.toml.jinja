@@ -51,3 +51,11 @@ entry = "uv lock --check"
 language = "system"
 pass_filenames = false
 priority = 40
+
+[[repos.hooks]]
+id = "uv-audit"
+name = "uv dependency audit"
+entry = "uv audit --no-group dev"
+language = "system"
+pass_filenames = false
+priority = 50

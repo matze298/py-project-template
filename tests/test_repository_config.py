@@ -40,9 +40,12 @@ def test_ci_runs_locked_quality_and_security_checks() -> None:
         "uv sync --locked --group dev",
         "uv run prek run --all-files",
         "uv run pytest --cov",
-        "uv audit --no-group dev",
     ):
         assert command in commands
+    hooks = tomllib.loads((ROOT / "prek.toml").read_text())
+    audit_hook = next(hook for repo in hooks["repos"] for hook in repo.get("hooks", []) if hook["id"] == "uv-audit")
+    assert audit_hook["entry"] == "uv audit --no-group dev"
+    assert "[tool.uv.audit]" in (ROOT / "pyproject.toml").read_text()
     assert any("zizmor" in step.get("uses", "") for step in job["steps"])
 
 
