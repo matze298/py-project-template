@@ -20,6 +20,10 @@ dev = [
 [tool.uv]
 package = false
 
+[tool.uv.audit]
+# Add vulnerability IDs here to exclude accepted findings from audit results.
+ignore = []
+
 [tool.ruff]
 target-version = "py312"
 line-length = 120

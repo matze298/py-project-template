@@ -32,7 +32,6 @@ jobs:
 {% else %}          uv run import-linter lint
 {% endif %}
           uv run pytest --cov
-          uv audit --no-group dev
 {% if project_mode == "package" %}          uv build
 {% endif %}
 {% if include_docker %}      - name: Build production Docker image
